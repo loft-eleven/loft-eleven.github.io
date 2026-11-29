@@ -3,9 +3,33 @@
 
 /* ---------- listes de choix construites à partir de la vue autorisée */
 function choixBranches(types, vide) {
-  var o = V(S.db.branches).filter(function (b) { return (!types || types.indexOf(b.type) >= 0) && (!S.filtre.societeId || b.societeId === S.filtre.societeId); })
-    .map(function (b) { return [b.id, b.nom + ' · ' + nomDe('societes', b.societeId)]; });
+  // Les activités du type attendu (et de la société affichée) d'abord ; à défaut, toutes : une liste vide bloquerait la saisie.
+  var toutes = V(S.db.branches), soc = function (b) { return !S.filtre.societeId || b.societeId === S.filtre.societeId; }, type = function (b) { return !types || types.indexOf(b.type) >= 0; };
+  var l = toutes.filter(function (b) { return type(b) && soc(b); });
+  if (!l.length) l = toutes.filter(type);
+  if (!l.length) l = toutes;
+  var o = l.map(function (b) { return [b.id, b.nom + ' · ' + nomDe('societes', b.societeId)]; });
   return vide ? [['', vide]].concat(o) : o;
+}
+/* Avant un bien, un projet, une facture… il faut au moins une activité (branche) dans une société.
+   S'il n'y en a pas encore, on guide la personne : créer la société, puis l'activité, puis on reprend la saisie. */
+function activitesPretes(suite, types) {
+  if (V(S.db.branches).length) return true;
+  if (!peut('acces', 2)) { toast('Aucune activité n’existe encore : demandez à la direction d’en créer une (Accès › Sociétés et branches).', true); return false; }
+  var socs = V(S.db.societes);
+  if (!socs.length) {
+    confirmer({ titre: 'Commençons par votre société', texte: 'Chaque bien, projet ou facture appartient à une activité d’une société. Créez d’abord votre société ; nous créerons ensuite son activité.', bouton: 'Créer la société',
+      action: function () { setTimeout(function () { formSociete(null, function () { activitesPretes(suite, types); }); }, 380); } });
+    return false;
+  }
+  formBranche({ societeId: socs[0].id, type: (types || [])[0] || 'autre' }, suite, 'Avant de continuer, créez une activité : chaque bien, projet ou facture y est rattaché (par exemple « Résidences meublées » ou « Travaux et rénovation »).');
+  return false;
+}
+function formBranche(valeurs, apres, intro) {
+  formulaire({ titre: 'Nouvelle activité', surtitre: 'Société et activités', valeurs: valeurs || {}, intro: intro ? '<p class="texte-2" style="font-size:14px;margin:0 0 14px">' + esc(intro) + '</p>' : '',
+    champs: [{ k: 'societeId', l: 'Société', t: 'select', opts: choixSocietes(), req: true }, { k: 'nom', l: 'Nom de l’activité', t: 'texte', req: true, aide: 'Par exemple : Résidences meublées, Gestion locative, Travaux…' }, { k: 'type', l: 'Type d’activité', t: 'select', opts: opts(L.typeBranche), req: true }],
+    bouton: 'Créer l’activité',
+    envoyer: function (v) { return ecrire('branche.creer', v, 'Activité créée').then(function () { if (apres) setTimeout(apres, 380); }); } });
 }
 function choixSocietes(vide) { var o = V(S.db.societes).map(function (s) { return [s.id, s.nom]; }); return vide ? [['', vide]].concat(o) : o; }
 function choixBiens(filtre, vide) { var o = trierPar(V(S.db.biens).filter(filtre || function () { return true; }), function (b) { return b.nom; }).map(function (b) { return [b.id, b.nom + (b.quartier ? ' · ' + b.quartier : '')]; }); return vide ? [['', vide]].concat(o) : o; }
@@ -344,10 +368,7 @@ var ACTIONS = {
   modifierUtilisateur: function (el, d) { formUtilisateur(S.db.utilisateurs[d.id]); },
   nouvelleSociete: function () { formSociete(null); },
   modifierSociete: function (el, d) { formSociete(S.db.societes[d.id]); },
-  nouvelleBranche: function (el, d) {
-    formulaire({ titre: 'Nouvelle branche d’activité', champs: [{ k: 'societeId', l: 'Société', t: 'select', opts: choixSocietes(), req: true, defaut: d.id || '' }, { k: 'nom', l: 'Nom de la branche', t: 'texte', req: true }, { k: 'type', l: 'Type d’activité', t: 'select', opts: opts(L.typeBranche), req: true }],
-      envoyer: function (v) { return ecrire('branche.creer', v, 'Branche créée'); } });
-  },
+  nouvelleBranche: function (el, d) { formBranche({ societeId: d.id || '' }); },
 
   /* ---- réglages */
   prefSons: function () { S.prefs.sons = !S.prefs.sons; sauverPrefs(); if (S.prefs.sons) SONS.preparer(); SONS.regler(S.prefs); if (S.prefs.sons) SONS.jouer('validation'); App.rendre(true); App.coquille(); },
@@ -393,7 +414,7 @@ function proposerFaceID(auto) {
     return API.faceIdDefi('creation').then(function (d) {
       var L = FaceID.libelle;
       var f = Feuille.ouvrir({ titre: 'Se connecter avec ' + L, sous: 'Sur cet appareil, la prochaine fois',
-        corps: '<p class="texte-2" style="font-size:14px;margin:0 0 10px">Loft Eleven s’ouvrira avec ' + esc(L) + ', sans code. Votre visage ou votre empreinte ne quittent jamais l’appareil ; votre code personnel reste valable.</p><div class="form-msg" data-msg role="alert"></div>',
+        corps: '<p class="texte-2" style="font-size:14px;margin:0 0 10px">' + esc(MARQUE.nom) + ' s’ouvrira avec ' + esc(L) + ', sans code. Votre visage ou votre empreinte ne quittent jamais l’appareil ; votre code personnel reste valable.</p><div class="form-msg" data-msg role="alert"></div>',
         pied: '<button class="bt discret" data-plus-tard>' + (auto ? 'Plus tard' : 'Annuler') + '</button><button class="bt principal-bt" data-activer-fid>Activer</button>' });
       f.querySelector('[data-plus-tard]').addEventListener('click', function () { if (auto) Local.ecrire('le.faceid.plustard', true); Feuille.fermer(); });
       f.querySelector('[data-activer-fid]').addEventListener('click', function () {
@@ -409,13 +430,14 @@ function proposerFaceID(auto) {
 
 /* ================================================================== FORMULAIRES MÉTIER */
 function formBien(b) {
+  if (!b && !activitesPretes(function () { formBien(); }, ['residences', 'patrimoine'])) return;
   var cols = [{ k: 'nom', l: 'Saison' }, { k: 'du', l: 'Du (JJ/MM)' }, { k: 'au', l: 'Au (JJ/MM)' }, { k: 'prix', l: 'Prix / nuit', t: 'number' }]; cols.titre = 'Tarifs de saison';
   var saisons = (b && b.saisons || []).map(function (s) { return { nom: s.nom, du: s.du.split('-').reverse().join('/'), au: s.au.split('-').reverse().join('/'), prix: s.prix }; });
   var fin = peut('finance'), meuble = function (v) { return v.mode === 'location_meublee'; }, gere = function (v) { return v.mode === 'gestion_locative'; };
   formulaire({ titre: b ? 'Modifier le bien' : 'Nouveau bien', surtitre: b ? b.nom : 'Luxury Residences · Wealth & Property', valeurs: b || { ville: 'Abidjan', mode: 'location_meublee', type: 'appartement', branchId: brancheParDefaut(['residences', 'patrimoine']), remiseSemaine: 10, remiseMois: 20, valeurType: 'estimation' },
     champs: [
       { k: 'nom', l: 'Nom du bien', t: 'texte', req: true, plein: true },
-      { k: 'branchId', l: 'Branche', t: 'select', opts: choixBranches(['residences', 'patrimoine', 'autre']), req: true },
+      { k: 'branchId', l: 'Activité', t: 'select', opts: choixBranches(['residences', 'patrimoine', 'autre']), req: true },
       { k: 'mode', l: 'Mode de gestion', t: 'select', opts: opts(L.modeBien), req: true },
       { k: 'type', l: 'Type', t: 'select', opts: opts(L.typeBien), req: true },
       { k: 'quartier', l: 'Quartier', t: 'texte' }, { k: 'ville', l: 'Ville', t: 'texte' }, { k: 'adresse', l: 'Adresse ou repère', t: 'texte' },
@@ -499,6 +521,7 @@ function formEncaissement(factureId) {
 }
 
 function formFacture(projetId, prestationId) {
+  if (!activitesPretes(function () { formFacture(projetId, prestationId); })) return;
   var pj = projetId && S.db.projets[projetId], pr = prestationId && S.db.prestations[prestationId], val = { date: S.auj, echeance: LE.decaler(S.auj, 15), objetType: 'autre', branchId: brancheParDefaut() };
   if (pj) Object.assign(val, { branchId: pj.branchId, tiersId: pj.clientId || '', bienId: pj.bienId || '', objetType: 'projet', libelle: pj.nom + ' · situation' });
   if (pr) Object.assign(val, { branchId: pr.branchId, tiersId: pr.clientId || '', clientNom: pr.clientId ? '' : pr.clientNom, objetType: 'prestation', libelle: pr.libelle, montant: pr.prix, echeance: LE.decaler(S.auj, 7) });
@@ -524,6 +547,7 @@ function formFacture(projetId, prestationId) {
 }
 
 function formDepense(bienId, projetId) {
+  if (!activitesPretes(function () { formDepense(bienId, projetId); })) return;
   var pj = projetId && S.db.projets[projetId], b = bienId && S.db.biens[bienId];
   var val = { date: S.auj, statut: 'payee', categorie: pj ? 'travaux' : 'entretien', branchId: pj ? pj.branchId : b ? b.branchId : brancheParDefaut(), bienId: bienId || (pj && pj.bienId) || '', projetId: projetId || '', mode: 'virement' };
   formulaire({ titre: 'Nouvelle dépense', surtitre: pj ? pj.nom : b ? b.nom : 'Finance', valeurs: val,
@@ -566,6 +590,7 @@ function formTache(t, bienId) {
 }
 
 function formPrestation(p) {
+  if (!p && !activitesPretes(function () { formPrestation(); }, ['conciergerie'])) return;
   var fin = peut('finance');
   formulaire({ titre: p ? 'Modifier la prestation' : 'Nouvelle demande', surtitre: 'Private Concierge', valeurs: p || { date: S.auj, priorite: 'normale', type: 'transfert', branchId: brancheParDefaut(['conciergerie']) },
     champs: [
@@ -587,6 +612,7 @@ function formPrestation(p) {
 }
 
 function formProjet(p) {
+  if (!p && !activitesPretes(function () { formProjet(); }, ['travaux', 'decoration'])) return;
   var cols = [{ k: 'nom', l: 'Jalon' }, { k: 'date', l: 'Date', t: 'date' }, { k: 'poids', l: 'Poids', t: 'number' }]; cols.titre = 'Jalons (le poids sert au calcul de l’avancement)';
   formulaire({ titre: p ? 'Modifier le projet' : 'Nouveau projet', surtitre: 'Projects & Renovation · Interior Studio', valeurs: p || { type: 'renovation', debut: S.auj, branchId: brancheParDefaut(['travaux', 'decoration']) },
     champs: [
@@ -656,11 +682,11 @@ function montrerCode(r) {
   if (!r || !r.code) return;
   Feuille.ouvrir({ titre: 'Code d’accès provisoire', sous: 'À transmettre en main propre. Il ne sera plus affiché.', corps: '<div class="kpi-val" style="font-size:34px;letter-spacing:.2em;text-align:center;margin:20px 0">' + esc(r.code) + '</div><p class="texte-2" style="font-size:14px">Valable 72 heures. À la première connexion, la personne choisit son propre code' + (r.mfa ? ' puis active la double authentification' : '') + '.</p><p class="texte-3" style="font-size:13px">Adresse de l’application : ' + esc(location.origin + location.pathname) + '</p>', pied: '<button class="bt principal-bt" data-fermer-feuille>J’ai noté le code</button>' });
 }
-function formSociete(s) {
+function formSociete(s, apres) {
   formulaire({ titre: s ? 'Modifier la société' : 'Nouvelle société', surtitre: 'Structure du groupe', valeurs: s || { ville: 'Abidjan', forme: 'SARL' },
     champs: [{ k: 'nom', l: 'Raison sociale', t: 'texte', req: true, plein: true }, { k: 'forme', l: 'Forme juridique', t: 'texte' }, { k: 'initiales', l: 'Initiales (numéros de facture)', t: 'texte' }, { k: 'activite', l: 'Activité', t: 'texte', plein: true }, { k: 'ville', l: 'Ville', t: 'texte' }, { k: 'rccm', l: 'RCCM', t: 'texte' }],
     bouton: s ? 'Enregistrer' : 'Créer la société',
-    envoyer: function (v) { if (s) return ecrire('societe.modifier', Object.assign({ id: s.id }, v), 'Société enregistrée'); return ecrire('societe.creer', sansVides(v), 'Société créée', 'finalisation'); } });
+    envoyer: function (v) { if (s) return ecrire('societe.modifier', Object.assign({ id: s.id }, v), 'Société enregistrée'); return ecrire('societe.creer', sansVides(v), 'Société créée', 'finalisation').then(function () { if (apres) setTimeout(apres, 380); }); } });
 }
 
 /* ================================================================== IMPRESSIONS (facture, reçu, relevé propriétaire) */
@@ -671,7 +697,7 @@ function imprimer(html) {
   setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove('mode-impression'); }, 400); }, 60);
 }
 function enteteDoc(soc, titre, numero) {
-  return '<div class="entete-rap"><div class="marque">' + MONOGRAMME + '<div><div class="marque-nom">LOFT ELEVEN</div><div class="marque-sous">' + esc(soc ? soc.nom : 'Private Office') + '</div></div></div><div style="text-align:right"><div class="surtitre">' + esc(titre) + '</div><div style="font-family:var(--serif);font-size:24px">' + esc(numero || '') + '</div></div></div>'
+  return '<div class="entete-rap"><div class="marque">' + MONOGRAMME + '<div><div class="marque-nom">' + esc(MARQUE.capitales) + '</div><div class="marque-sous">' + esc(soc ? soc.nom : MARQUE.sous) + '</div></div></div><div style="text-align:right"><div class="surtitre">' + esc(titre) + '</div><div style="font-family:var(--serif);font-size:24px">' + esc(numero || '') + '</div></div></div>'
     + (API.demo ? '<p class="texte-3" style="font-size:12px;margin-top:12px"><b>Démonstration · document fictif sans valeur.</b></p>' : '');
 }
 function imprimerFacture(id) {

@@ -3,10 +3,12 @@
 var CFG = window.LE_CONFIG || { mode: 'demo' };
 
 /* ------------------------------------------------------------------ stockage local prudent */
+/* Stockage de l'appareil. Une autre marque (ex. démo MonEmpire) a ses propres clés : deux démos sur la même adresse ne se mélangent pas. */
 var Local = {
-  lire: function (k, defaut) { try { var v = localStorage.getItem(k); return v === null ? defaut : JSON.parse(v); } catch (e) { return defaut; } },
-  ecrire: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-  effacer: function (k) { try { localStorage.removeItem(k); } catch (e) { } }
+  cle: function (k) { var sg = (window.MARQUE && MARQUE.sigle) || 'LE'; return sg === 'LE' ? k : k.replace(/^le\./, 'le.' + sg.toLowerCase() + '.'); },
+  lire: function (k, defaut) { try { var v = localStorage.getItem(Local.cle(k)); return v === null ? defaut : JSON.parse(v); } catch (e) { return defaut; } },
+  ecrire: function (k, v) { try { localStorage.setItem(Local.cle(k), JSON.stringify(v)); return true; } catch (e) { return false; } },
+  effacer: function (k) { try { localStorage.removeItem(Local.cle(k)); } catch (e) { } }
 };
 
 /* ------------------------------------------------------------------ accès aux données
@@ -170,7 +172,7 @@ var FaceID = (function () {
     /* À appeler dans le geste (toucher) : renvoie ce que le serveur doit enregistrer. */
     creer: function (d, moi) {
       return navigator.credentials.create({ publicKey: {
-        challenge: deB64u(d.defi), rp: { id: d.rpId, name: 'Loft Eleven · Private Office' },
+        challenge: deB64u(d.defi), rp: { id: d.rpId, name: MARQUE.complet },
         user: { id: new TextEncoder().encode('loft-eleven:' + moi.id), name: moi.email || moi.nom, displayName: moi.nom },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' },
@@ -237,7 +239,7 @@ var S = {
   db: null, moi: null, auj: LE.jour(),
   filtre: Local.lire('le.filtre', { societeId: '', branchId: '', bienId: '', periode: '30j', debut: '', fin: '' }),
   prefs: (function () {
-    var p = Local.lire('le.prefs', { theme: 'clair', palette: 'saumon', sons: false, ambiance: false, volume: 0.6, barre: 'ouverte', garder: false });
+    var p = Local.lire('le.prefs', { theme: MARQUE.theme || 'clair', palette: MARQUE.palette || 'saumon', sons: false, ambiance: false, volume: 0.6, barre: 'ouverte', garder: false });
     if (!p.palette) { p.palette = 'saumon'; p.theme = 'clair'; }   // première version : sombre par défaut, abandonné le 29/10/2026
     return p;
   })(),
@@ -369,11 +371,13 @@ function ic(nom, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '" vi
 var MONOGRAMME = '<svg class="monogramme" viewBox="470 90 1040 700" aria-hidden="true">'
   + '<path fill="currentColor" d="M497 149 L690 149 L690 725 C760 727 830 713 875 683 C901 665 919 645 930 622 L930 744 Q930 768 902 769 L548 769 Q506 768 496 751 Q545 742 555 705 Q560 685 560 655 L562 310 C562 228 545 172 497 158 Z"/>'
   + '<path style="fill:var(--logo-cuivre)" d="M1068 262 L1068 700 Q1071 742 1117 752 Q1117 764 1100 765 L958 765 Q944 764 942 754 Q956 744 958 715 L958 404 Q952 392 941 390 Q915 392 890 402 L889 391 Z M1214 259 L1328 316 L1328 702 Q1331 742 1377 752 Q1377 764 1360 765 L1188 765 Q1170 764 1170 752 Q1208 740 1211 700 L1212 330 Z M791 382 L1132 109 L1486 370 L1428 357 L1309 298 L1132 187 Z M1111 264 L1142 264 L1142 297 L1111 297 Z M1111 304 L1142 304 L1142 337 L1111 337 Z M1150 264 L1181 264 L1181 297 L1150 297 Z M1150 304 L1181 304 L1181 337 L1150 337 Z"/></svg>';
+if (MARQUE.monogramme) MONOGRAMME = MARQUE.monogramme;
 var PALETTES = {
   saumon: { nom: 'Saumon & ivoire', sous: 'Douceur et élégance', couleurs: ['#FBF6F1', '#E08E79', '#2E2421'] },
   poudre: { nom: 'Rose poudré & champagne', sous: 'Plus discret, très feutré', couleurs: ['#FBF7F6', '#D3A29B', '#2C2426'] },
   terracotta: { nom: 'Terracotta & sable', sous: 'Chaleureux, ancré à Abidjan', couleurs: ['#F8F2EA', '#AA5334', '#2B221C'] },
-  charbon: { nom: 'Charbon & champagne', sous: 'Première proposition', couleurs: ['#F4F0E9', '#C8AD7F', '#14181B'] }
+  charbon: { nom: 'Charbon & champagne', sous: 'Première proposition', couleurs: ['#F4F0E9', '#C8AD7F', '#14181B'] },
+  nuit: { nom: 'Nuit & cuivre', sous: 'Profondeur et éclat', couleurs: ['#0F1A2C', '#E3AD8C', '#FBEEE4'] }
 };
 
 /* ------------------------------------------------------------------ visuels de biens (en l'absence de photographies)
