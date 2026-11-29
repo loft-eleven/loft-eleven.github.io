@@ -2,8 +2,8 @@
    Les données ne transitent jamais par ce cache : les appels au service Apps Script partent directement au réseau.
    - la page (index.html) : réseau d'abord, mais au plus 3 secondes ; sinon la copie gardée (ouverture rapide même en réseau faible) ;
    - les autres fichiers portent leur version dans l'adresse (?v=…) : la copie gardée sert tout de suite, sans attendre le réseau. */
-var VERSION = 'le-7dc27ccf';
-var FICHIERS = ['./', 'index.html', 'style.css?v=7dc27ccf', 'marque.js?v=7dc27ccf', 'config.js?v=7dc27ccf', 'moteur.js?v=7dc27ccf', 'sons.js?v=7dc27ccf', 'js/base.js?v=7dc27ccf', 'js/ecrans.js?v=7dc27ccf', 'js/actions.js?v=7dc27ccf', 'js/demarrage.js?v=7dc27ccf', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/favicon.png'];
+var VERSION = 'le-be8d00d3';
+var FICHIERS = ['./', 'index.html', 'style.css?v=be8d00d3', 'marque.js?v=be8d00d3', 'config.js?v=be8d00d3', 'moteur.js?v=be8d00d3', 'sons.js?v=be8d00d3', 'js/base.js?v=be8d00d3', 'js/ecrans.js?v=be8d00d3', 'js/actions.js?v=be8d00d3', 'js/demarrage.js?v=be8d00d3', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/favicon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return Promise.all(FICHIERS.map(function (f) { return c.add(f).catch(function () { }); })); }).then(function () { return self.skipWaiting(); }));
 });

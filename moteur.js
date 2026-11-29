@@ -66,10 +66,10 @@ var LE = (function () {
      Niveaux : 0 aucun, 1 lecture, 2 écriture. Le périmètre (sociétés, branches) s'ajoute au rôle. */
   var MODULES = ['tableau', 'biens', 'reservations', 'finance', 'agenda', 'conciergerie', 'projets', 'tiers', 'acces', 'journal', 'rapports'];
   var ROLES = {
-    direction:     { nom: 'Direction générale', mfa: true, m: { tableau: 2, biens: 2, reservations: 2, finance: 2, agenda: 2, conciergerie: 2, projets: 2, tiers: 2, acces: 2, journal: 1, rapports: 1 } },
-    resp_societe:  { nom: 'Responsable de société', mfa: true, m: { tableau: 1, biens: 2, reservations: 2, finance: 2, agenda: 2, conciergerie: 2, projets: 2, tiers: 2, acces: 0, journal: 1, rapports: 1 } },
+    direction:     { nom: 'Direction générale', m: { tableau: 2, biens: 2, reservations: 2, finance: 2, agenda: 2, conciergerie: 2, projets: 2, tiers: 2, acces: 2, journal: 1, rapports: 1 } },
+    resp_societe:  { nom: 'Responsable de société', m: { tableau: 1, biens: 2, reservations: 2, finance: 2, agenda: 2, conciergerie: 2, projets: 2, tiers: 2, acces: 0, journal: 1, rapports: 1 } },
     resp_metier:   { nom: 'Responsable métier', m: { tableau: 1, biens: 2, reservations: 2, finance: 1, agenda: 2, conciergerie: 2, projets: 2, tiers: 2, acces: 0, journal: 0, rapports: 1 } },
-    comptable:     { nom: 'Comptabilité', mfa: true, m: { tableau: 1, biens: 1, reservations: 1, finance: 2, agenda: 0, conciergerie: 1, projets: 1, tiers: 1, acces: 0, journal: 1, rapports: 1 } },
+    comptable:     { nom: 'Comptabilité', m: { tableau: 1, biens: 1, reservations: 1, finance: 2, agenda: 0, conciergerie: 1, projets: 1, tiers: 1, acces: 0, journal: 1, rapports: 1 } },
     collaborateur: { nom: 'Collaborateur', propre: true, m: { agenda: 2, biens: 1 } },
     prestataire:   { nom: 'Prestataire externe', propre: true, expiration: true, m: { agenda: 2 } },
     proprietaire:  { nom: 'Propriétaire (portail à venir)', portail: true, m: { biens: 1, finance: 1, rapports: 1 } }
