@@ -14,17 +14,30 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icones/favicon.png">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
-<link rel="stylesheet" href="style.css?v=e6deced5">
+<link rel="stylesheet" href="style.css?v=7dc27ccf">
+<style>
+.ouverture{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font:15px/1.5 -apple-system,"Avenir Next","Helvetica Neue",sans-serif;color:#6f5f57;background:#F7F0EA}
+html[data-theme="sombre"] .ouverture{background:#0A1322;color:#C9B9AA}
+.ouverture-anneau{width:42px;height:42px;border-radius:50%;border:3px solid rgba(224,142,121,.25);border-top-color:#E08E79;animation:ouv 1s linear infinite}
+.ouverture-reessayer{font:inherit;font-size:16px;padding:12px 22px;border-radius:999px;border:0;background:#E08E79;color:#2E2421}
+@keyframes ouv{to{transform:rotate(360deg)}}
+</style>
 </head>
 <body>
 <noscript>Loft Eleven nécessite JavaScript.</noscript>
-<div id="app"></div>
-<script src="config.js?v=e6deced5"></script>
-<script src="moteur.js?v=e6deced5"></script>
-<script src="sons.js?v=e6deced5"></script>
-<script src="js/base.js?v=e6deced5"></script>
-<script src="js/ecrans.js?v=e6deced5"></script>
-<script src="js/actions.js?v=e6deced5"></script>
-<script src="js/demarrage.js?v=e6deced5"></script>
+<div id="app"><div class="ouverture" role="status" aria-live="polite"><div class="ouverture-anneau"></div><div class="ouverture-texte">Ouverture…</div><button class="ouverture-reessayer" type="button" hidden onclick="location.reload()">Réessayer</button></div></div>
+<script>
+/* Écran d'attente : visible tant que l'application se charge (réseau lent). Remplacé par l'entrée dès qu'elle est prête. */
+setTimeout(function () { var o = document.querySelector('.ouverture'); if (!o) return; o.querySelector('.ouverture-texte').textContent = 'Connexion lente, merci de patienter…'; }, 6000);
+setTimeout(function () { var o = document.querySelector('.ouverture'); if (!o) return; o.querySelector('.ouverture-texte').textContent = 'L’application tarde à s’ouvrir. Vérifiez la connexion (Wi-Fi ou données mobiles), puis réessayez.'; o.querySelector('.ouverture-reessayer').hidden = false; }, 20000);
+</script>
+<script src="marque.js?v=7dc27ccf"></script>
+<script src="config.js?v=7dc27ccf"></script>
+<script src="moteur.js?v=7dc27ccf"></script>
+<script src="sons.js?v=7dc27ccf"></script>
+<script src="js/base.js?v=7dc27ccf"></script>
+<script src="js/ecrans.js?v=7dc27ccf"></script>
+<script src="js/actions.js?v=7dc27ccf"></script>
+<script src="js/demarrage.js?v=7dc27ccf"></script>
 </body>
 </html>

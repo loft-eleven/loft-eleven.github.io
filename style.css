@@ -1,6 +1,6 @@
 /* LOFT ELEVEN · PRIVATE OFFICE — système visuel.
    Ivoire chaud et saumon (accent), affichage clair par défaut ; autres palettes au choix dans Réglages. Polices du système (aucune ressource externe). */
-/* Palettes : saumon & ivoire (par défaut), rose poudré & champagne, terracotta & sable, charbon & champagne.
+/* Palettes : saumon & ivoire (par défaut), rose poudré & champagne, terracotta & sable, charbon & champagne, nuit & cuivre (MonEmpire).
    Chacune existe en clair (affichage principal) et en sombre (option). */
 :root {
   --marque: "Baskerville", "Libre Baskerville", "Baskerville Old Face", Georgia, serif;   /* police du nom dans le logo */
@@ -95,6 +95,27 @@
   --ok: #8FA88C; --ok-doux: rgba(143, 168, 140, .14); --att: #C98A62; --att-doux: rgba(201, 138, 98, .15); --urg: #D07A72; --urg-doux: rgba(208, 122, 114, .14);
   --info: #9DB0C2; --info-doux: rgba(157, 176, 194, .13);
   --ombre: 0 18px 50px rgba(0, 0, 0, .35); --ombre-s: 0 6px 18px rgba(0, 0, 0, .22);
+  color-scheme: dark;
+}
+:root[data-palette="nuit"] {
+  --fond: #F3EEE8; --fond-2: #F8F4EF; --surface: #FFFDFA; --surface-2: #F1EAE2; --surface-3: #E6DCD1;
+  --ligne: rgba(15, 26, 44, .09); --ligne-2: rgba(15, 26, 44, .16);
+  --texte: #0F1A2C; --texte-2: rgba(15, 26, 44, .72); --texte-3: rgba(15, 26, 44, .6);
+  --accent: #B9774F; --accent-doux: rgba(185, 119, 79, .12); --accent-texte: #8E5534; --sur-accent: #FFFDFA; --accent-vif: #E3AD8C;
+  --ok: #4F7A5A; --ok-doux: rgba(79, 122, 90, .12); --att: #A9643D; --att-doux: rgba(169, 100, 61, .12); --urg: #A9493F; --urg-doux: rgba(169, 73, 63, .1);
+  --info: #3F5F86; --info-doux: rgba(63, 95, 134, .1);
+  --ombre: 0 18px 50px rgba(15, 26, 44, .12); --ombre-s: 0 6px 18px rgba(15, 26, 44, .08);
+  color-scheme: light;
+}
+:root[data-palette="nuit"][data-theme="sombre"] {
+  --fond: #0A1322; --fond-2: #0D1828; --surface: #132238; --surface-2: #1A2B45; --surface-3: #223553;
+  --ligne: rgba(251, 238, 228, .08); --ligne-2: rgba(251, 238, 228, .15);
+  --texte: #FBEEE4; --texte-2: rgba(251, 238, 228, .68); --texte-3: rgba(251, 238, 228, .56);
+  --accent: #E3AD8C; --accent-doux: rgba(227, 173, 140, .13); --accent-texte: #EFC2A5; --sur-accent: #0A1322; --accent-vif: #F2C9AE;
+  --ok: #8FB596; --ok-doux: rgba(143, 181, 150, .14); --att: #D99A6C; --att-doux: rgba(217, 154, 108, .15); --urg: #E08A80; --urg-doux: rgba(224, 138, 128, .14);
+  --info: #9DB7D6; --info-doux: rgba(157, 183, 214, .13);
+  --ombre: 0 18px 50px rgba(0, 0, 0, .4); --ombre-s: 0 6px 18px rgba(0, 0, 0, .25);
+  --logo-cuivre: #E3AD8C;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
