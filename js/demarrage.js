@@ -51,7 +51,6 @@ var App = {
         + '<label class="champ"><span>Code personnel</span><input name="code" type="password" autocomplete="current-password" required></label>'
         + '<label class="champ cache" data-etape="nouveau"><span>Choisissez votre code (8 caractères au moins)</span><input name="nouveau" type="password" autocomplete="new-password"></label>'
         + '<label class="champ cache" data-etape="nouveau"><span>Confirmez ce code</span><input name="confirmation" type="password" autocomplete="new-password"></label>'
-        + '<label class="champ cache" data-etape="totp"><span>Code de l’application d’authentification</span><input name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>'
         + '<div class="erreur" data-erreur role="alert">' + esc(message || '') + '</div><button class="bt grand principal-bt" type="submit">Entrer</button></form>';
     }
     h += '</div>';
@@ -84,14 +83,14 @@ var App = {
     });
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var v = { email: form.email.value.trim(), code: form.code.value, nouveau: form.nouveau.value, confirmation: form.confirmation.value, totp: form.totp.value.trim() }, err = form.querySelector('[data-erreur]');
+      var v = { email: form.email.value.trim(), code: form.code.value, nouveau: form.nouveau.value, confirmation: form.confirmation.value }, err = form.querySelector('[data-erreur]');
       if (!v.email || !v.code) { err.textContent = 'Indiquez votre adresse et votre code.'; return; }
       if (v.nouveau && v.nouveau !== v.confirmation) { err.textContent = 'Les deux codes ne sont pas identiques.'; return; }
       err.textContent = ''; var bt = form.querySelector('[type=submit]'); bt.disabled = true; bt.textContent = 'Vérification…';
       SONS.preparer();
-      API.connexion(v.email, v.code, v.totp, v.nouveau).then(function (r) {
+      API.connexion(v.email, v.code, v.nouveau).then(function (r) {
         bt.disabled = false; bt.textContent = 'Entrer';
-        if (r.etape) { form.querySelectorAll('[data-etape="' + r.etape + '"]').forEach(function (x) { x.classList.remove('cache'); }); err.textContent = r.etape === 'nouveau' ? 'Première connexion : choisissez votre code personnel.' : 'Saisissez le code à 6 chiffres de votre application d’authentification.'; return; }
+        if (r.etape) { form.querySelectorAll('[data-etape="' + r.etape + '"]').forEach(function (x) { x.classList.remove('cache'); }); err.textContent = 'Première connexion : choisissez votre code personnel.'; return; }
         App.entrer(true, p);
         setTimeout(function () { proposerFaceID(true); }, 2200);   // propose Face ID pour la prochaine fois
       }, function (e2) { bt.disabled = false; bt.textContent = 'Entrer'; err.textContent = e2.message; SONS.jouer('erreur'); });
@@ -115,13 +114,12 @@ var App = {
     App.pret = true;
   },
   recharger: function (dejaRecu) {
-    return (dejaRecu && API.db() ? Promise.resolve({ db: API.db(), moi: API.moi(), mfaObligatoire: API.mfaObligatoire && API.mfaObligatoire() }) : API.etat()).then(function (r) {
+    return (dejaRecu && API.db() ? Promise.resolve({ db: API.db(), moi: API.moi() }) : API.etat()).then(function (r) {
       S.db = r.db; S.moi = r.moi; S.auj = LE.jour(); _kpiCache.cle = '';
       if (S.filtre.societeId && !S.db.societes[S.filtre.societeId]) { S.filtre.societeId = ''; S.filtre.branchId = ''; S.filtre.bienId = ''; sauverFiltre(); }
       if (S.filtre.branchId && !S.db.branches[S.filtre.branchId]) { S.filtre.branchId = ''; sauverFiltre(); }
       if (S.filtre.bienId && !S.db.biens[S.filtre.bienId]) { S.filtre.bienId = ''; sauverFiltre(); }
       if (S.prefs.garder && !API.demo) Local.ecrire('le.etat', { db: S.db, moi: S.moi, quand: new Date().toISOString() });
-      if (r.mfaObligatoire) setTimeout(function () { toast('Activez la double authentification pour continuer (Réglages).', true); location.hash = '#/reglages'; }, 300);
       if (App.pret || document.querySelector('.coquille')) { App.coquille(); App.rendre(true); }
       App.signalerAlertes();
     });

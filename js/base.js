@@ -17,7 +17,7 @@ var Local = {
 var API = (function () {
   var demo = CFG.mode !== 'serveur';
   var CLE_DB = 'le.demo.db.v4', CLE_PROFIL = 'le.demo.profil', CLE_JETON = 'le.jeton';
-  var base = null, vueCourante = null, moi = null, mfaExige = false, jeton = Local.lire(CLE_JETON, null);
+  var base = null, vueCourante = null, moi = null, jeton = Local.lire(CLE_JETON, null);
 
   /* ---- démonstration */
   function chargerDemo() {
@@ -71,15 +71,15 @@ var API = (function () {
       if (!jeton) return Promise.resolve({ pret: false });
       return this.etat().then(function () { return { pret: true }; }, function (e) { return { pret: false, erreur: e.code === 'session' ? '' : e.message }; });
     },
-    connexion: function (email, code, totp, nouveau) {
-      return appel('connexion', { email: email, code: code, totp: totp || '', nouveau: nouveau || '' }, { essais: 1 }).then(function (r) {
+    connexion: function (email, code, nouveau) {
+      return appel('connexion', { email: email, code: code, nouveau: nouveau || '' }, { essais: 1 }).then(function (r) {
         if (r.jeton) { jeton = r.jeton; Local.ecrire(CLE_JETON, jeton); }
         return r;
       });
     },
     etat: function () {
       if (demo) { rafraichirVue(); return Promise.resolve({ moi: moi, db: vueCourante }); }
-      return appel('etat', {}).then(function (r) { moi = r.moi; vueCourante = r.db; mfaExige = !!r.mfaObligatoire; return { moi: moi, db: vueCourante, mfaObligatoire: mfaExige }; });
+      return appel('etat', {}).then(function (r) { moi = r.moi; vueCourante = r.db; return { moi: moi, db: vueCourante }; });
     },
     ecrire: function (op) {
       op.opId = op.opId || nouvelOpId();
@@ -94,14 +94,12 @@ var API = (function () {
       return appel('ecrire', { op: op }).then(function (r) { fusionner(r.enregistrements); vueCourante.meta.version = r.version; return r; });
     },
     moi: function () { return moi; },
-    mfaObligatoire: function () { return mfaExige; },
     db: function () { return vueCourante; },
     deconnexion: function () {
       if (demo) return Promise.resolve();
       var j = jeton; jeton = null; Local.effacer(CLE_JETON);
       return j ? fetch(CFG.url, { method: 'POST', body: JSON.stringify({ fn: 'deconnexion', jeton: j }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }).catch(function () { }) : Promise.resolve();
     },
-    mfa: function (etape, code) { return appel('mfa', { etape: etape, code: code || '' }, { essais: 1 }); },
     changerCode: function (ancien, nouveau) { return appel('changerCode', { ancien: ancien, nouveau: nouveau }, { essais: 1 }); },
     faceIdDefi: function (but) { return appel('faceIdDefi', { but: but }, { essais: 1 }); },
     faceIdEnregistrer: function (d) { return appel('faceIdEnregistrer', d, { essais: 0 }).then(function (r) { if (r.moi) moi = r.moi; return r; }); },

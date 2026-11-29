@@ -383,15 +383,6 @@ var ACTIONS = {
     formulaire({ titre: 'Modifier mon code', champs: [{ k: 'ancien', l: 'Code actuel', t: 'code', req: true, plein: true }, { k: 'nouveau', l: 'Nouveau code (8 caractères au moins)', t: 'code', req: true }, { k: 'confirmation', l: 'Confirmation', t: 'code', req: true }], bouton: 'Modifier',
       envoyer: function (v) { if (v.nouveau !== v.confirmation) return Promise.reject(new Error('Les deux codes ne sont pas identiques.')); return API.changerCode(v.ancien, v.nouveau).then(function () { toast('Code modifié'); SONS.jouer('validation'); }); } });
   },
-  mfa: function () {
-    attente(true);
-    API.mfa('debut').then(function (r) {
-      attente(false);
-      formulaire({ titre: 'Double authentification', intro: '<p class="texte-2" style="font-size:14px;margin:0 0 14px">Dans votre application d’authentification (Mots de passe d’Apple, Google Authenticator, Microsoft Authenticator), ajoutez un compte avec cette clé, ou touchez le lien depuis ce téléphone.</p><div class="calcul" style="margin-bottom:16px;word-break:break-all"><b>Clé :</b> ' + esc(r.secret.replace(/(.{4})/g, '$1 ')) + '<br><a class="or" href="' + esc(r.uri) + '">Ouvrir dans l’application d’authentification</a></div>',
-        champs: [{ k: 'code', l: 'Code à 6 chiffres affiché par l’application', t: 'texte', req: true, plein: true }], bouton: 'Activer',
-        envoyer: function (v) { return API.mfa('confirmer', v.code).then(function () { toast('Double authentification activée'); SONS.jouer('finalisation'); return App.recharger(); }); } });
-    }, function (e) { attente(false); toast(e.message, true); });
-  },
   faceId: function () {
     var cle = FaceID.cle(), ici = cle && (S.moi.faceId || []).some(function (f) { return f.id === cle; });
     if (!ici) return proposerFaceID(false);
@@ -663,7 +654,7 @@ function formUtilisateur(u) {
       { k: 'tiersId', l: 'Fiche propriétaire liée', t: 'select', opts: choixTiers(['proprietaire'], 'Aucune'), si: function (v) { return v.role === 'proprietaire'; } },
       { k: 'expire', l: 'Accès valable jusqu’au', t: 'date', aide: 'Obligatoire pour un prestataire externe.' }
     ],
-    intro: '<p class="texte-3" style="font-size:13px;margin:0 0 14px">' + (API.demo ? 'En démonstration, aucun code n’est envoyé.' : 'Après création, générez un code d’accès provisoire et transmettez-le en main propre.') + ' La double authentification est demandée pour la direction, les responsables de société et la comptabilité.</p>',
+    intro: '<p class="texte-3" style="font-size:13px;margin:0 0 14px">' + (API.demo ? 'En démonstration, aucun code n’est envoyé.' : 'Après création, générez un code d’accès provisoire et transmettez-le en main propre.') + '</p>',
     apresChamps: u ? '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">' + (u.id !== S.moi.id ? '<button type="button" class="bt ' + (u.actif ? 'danger' : '') + '" data-revoquer="' + u.id + '">' + (u.actif ? 'Révoquer l’accès' : 'Rétablir l’accès') + '</button>' : '') + (!API.demo && u.actif ? '<button type="button" class="bt" data-code="' + u.id + '">' + ic('cle') + 'Code d’accès provisoire</button>' : '') + '</div>' : '',
     bouton: u ? 'Enregistrer' : 'Créer l’accès',
     envoyer: function (v) {
@@ -680,7 +671,7 @@ function formUtilisateur(u) {
 }
 function montrerCode(r) {
   if (!r || !r.code) return;
-  Feuille.ouvrir({ titre: 'Code d’accès provisoire', sous: 'À transmettre en main propre. Il ne sera plus affiché.', corps: '<div class="kpi-val" style="font-size:34px;letter-spacing:.2em;text-align:center;margin:20px 0">' + esc(r.code) + '</div><p class="texte-2" style="font-size:14px">Valable 72 heures. À la première connexion, la personne choisit son propre code' + (r.mfa ? ' puis active la double authentification' : '') + '.</p><p class="texte-3" style="font-size:13px">Adresse de l’application : ' + esc(location.origin + location.pathname) + '</p>', pied: '<button class="bt principal-bt" data-fermer-feuille>J’ai noté le code</button>' });
+  Feuille.ouvrir({ titre: 'Code d’accès provisoire', sous: 'À transmettre en main propre. Il ne sera plus affiché.', corps: '<div class="kpi-val" style="font-size:34px;letter-spacing:.2em;text-align:center;margin:20px 0">' + esc(r.code) + '</div><p class="texte-2" style="font-size:14px">Valable 72 heures. À la première connexion, la personne choisit son propre code.</p><p class="texte-3" style="font-size:13px">Adresse de l’application : ' + esc(location.origin + location.pathname) + '</p>', pied: '<button class="bt principal-bt" data-fermer-feuille>J’ai noté le code</button>' });
 }
 function formSociete(s, apres) {
   formulaire({ titre: s ? 'Modifier la société' : 'Nouvelle société', surtitre: 'Structure du groupe', valeurs: s || { ville: 'Abidjan', forme: 'SARL' },
