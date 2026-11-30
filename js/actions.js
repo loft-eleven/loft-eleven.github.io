@@ -1,4 +1,4 @@
-/* LOFT ELEVEN — fiches de détail et formulaires. Toutes les écritures passent par ecrire() → API → moteur (droits revérifiés). */
+/* MonEmpire (SoluGis) — fiches de détail et formulaires. Toutes les écritures passent par ecrire() → API → moteur (droits revérifiés). */
 'use strict';
 
 /* ---------- listes de choix construites à partir de la vue autorisée */
@@ -383,6 +383,21 @@ var ACTIONS = {
     formulaire({ titre: 'Modifier mon code', champs: [{ k: 'ancien', l: 'Code actuel', t: 'code', req: true, plein: true }, { k: 'nouveau', l: 'Nouveau code (8 caractères au moins)', t: 'code', req: true }, { k: 'confirmation', l: 'Confirmation', t: 'code', req: true }], bouton: 'Modifier',
       envoyer: function (v) { if (v.nouveau !== v.confirmation) return Promise.reject(new Error('Les deux codes ne sont pas identiques.')); return API.changerCode(v.ancien, v.nouveau).then(function () { toast('Code modifié'); SONS.jouer('validation'); }); } });
   },
+  notifActiver: function (el) {
+    if (API.demo) { toast('Dans la démonstration, rien n’est envoyé : dans votre application, la notification arrive sur l’écran verrouillé.'); return; }
+    el.disabled = true; el.textContent = '…';
+    Notif.activer().then(function (r) { toast(r.message || 'Notifications activées sur ce téléphone.'); SONS.jouer('finalisation'); }, function (e) { toast(e.message || 'Activation impossible.', true); })
+      .then(function () { App.rendre(true); });
+  },
+  notifDesactiver: function (el) {
+    if (el.dataset.arme !== '1') { el.dataset.arme = '1'; el.textContent = 'Confirmer'; return; }
+    el.disabled = true;
+    Notif.desactiver().then(function (r) { toast(r.message || 'Notifications désactivées.'); }, function (e) { toast(e.message, true); }).then(function () { App.rendre(true); });
+  },
+  notifEssai: function (el) {
+    el.disabled = true;
+    Notif.essai().then(function (r) { toast(r.message); }, function (e) { toast(e.message, true); }).then(function () { el.disabled = false; });
+  },
   faceId: function () {
     var cle = FaceID.cle(), ici = cle && (S.moi.faceId || []).some(function (f) { return f.id === cle; });
     if (!ici) return proposerFaceID(false);
@@ -425,7 +440,7 @@ function formBien(b) {
   var cols = [{ k: 'nom', l: 'Saison' }, { k: 'du', l: 'Du (JJ/MM)' }, { k: 'au', l: 'Au (JJ/MM)' }, { k: 'prix', l: 'Prix / nuit', t: 'number' }]; cols.titre = 'Tarifs de saison';
   var saisons = (b && b.saisons || []).map(function (s) { return { nom: s.nom, du: s.du.split('-').reverse().join('/'), au: s.au.split('-').reverse().join('/'), prix: s.prix }; });
   var fin = peut('finance'), meuble = function (v) { return v.mode === 'location_meublee'; }, gere = function (v) { return v.mode === 'gestion_locative'; };
-  formulaire({ titre: b ? 'Modifier le bien' : 'Nouveau bien', surtitre: b ? b.nom : 'Luxury Residences · Wealth & Property', valeurs: b || { ville: 'Abidjan', mode: 'location_meublee', type: 'appartement', branchId: brancheParDefaut(['residences', 'patrimoine']), remiseSemaine: 10, remiseMois: 20, valeurType: 'estimation' },
+  formulaire({ titre: b ? 'Modifier le bien' : 'Nouveau bien', surtitre: b ? b.nom : SURTITRE.biens, valeurs: b || { ville: 'Abidjan', mode: 'location_meublee', type: 'appartement', branchId: brancheParDefaut(['residences', 'patrimoine']), remiseSemaine: 10, remiseMois: 20, valeurType: 'estimation' },
     champs: [
       { k: 'nom', l: 'Nom du bien', t: 'texte', req: true, plein: true },
       { k: 'branchId', l: 'Activité', t: 'select', opts: choixBranches(['residences', 'patrimoine', 'autre']), req: true },
@@ -457,7 +472,7 @@ function formBien(b) {
 
 function formReservation(bienId, date, clientId) {
   var fin = peut('finance'), debut = date || S.auj;
-  formulaire({ titre: 'Nouvelle réservation', surtitre: 'Luxury Residences', valeurs: { bienId: bienId, debut: debut, fin: LE.decaler(debut, 3), clientId: clientId, source: 'direct', voyageurs: 2 },
+  formulaire({ titre: 'Nouvelle réservation', surtitre: SURTITRE.reservations, valeurs: { bienId: bienId, debut: debut, fin: LE.decaler(debut, 3), clientId: clientId, source: 'direct', voyageurs: 2 },
     champs: [
       { k: 'bienId', l: 'Résidence', t: 'select', opts: choixBiens(function (b) { return b.mode === 'location_meublee' && (b.etat || 'actif') === 'actif'; }, '— Choisir —'), req: true, plein: true },
       { k: 'clientId', l: 'Client', t: 'select', opts: choixTiers(['client', 'prospect']), plein: true },
@@ -583,7 +598,7 @@ function formTache(t, bienId) {
 function formPrestation(p) {
   if (!p && !activitesPretes(function () { formPrestation(); }, ['conciergerie'])) return;
   var fin = peut('finance');
-  formulaire({ titre: p ? 'Modifier la prestation' : 'Nouvelle demande', surtitre: 'Private Concierge', valeurs: p || { date: S.auj, priorite: 'normale', type: 'transfert', branchId: brancheParDefaut(['conciergerie']) },
+  formulaire({ titre: p ? 'Modifier la prestation' : 'Nouvelle demande', surtitre: SURTITRE.conciergerie, valeurs: p || { date: S.auj, priorite: 'normale', type: 'transfert', branchId: brancheParDefaut(['conciergerie']) },
     champs: [
       { k: 'branchId', l: 'Activité', t: 'select', opts: choixBranches(['conciergerie', 'residences']), req: true },
       { k: 'type', l: 'Type de prestation', t: 'select', opts: opts(L.typePrestation), req: true },
@@ -605,7 +620,7 @@ function formPrestation(p) {
 function formProjet(p) {
   if (!p && !activitesPretes(function () { formProjet(); }, ['travaux', 'decoration'])) return;
   var cols = [{ k: 'nom', l: 'Jalon' }, { k: 'date', l: 'Date', t: 'date' }, { k: 'poids', l: 'Poids', t: 'number' }]; cols.titre = 'Jalons (le poids sert au calcul de l’avancement)';
-  formulaire({ titre: p ? 'Modifier le projet' : 'Nouveau projet', surtitre: 'Projects & Renovation · Interior Studio', valeurs: p || { type: 'renovation', debut: S.auj, branchId: brancheParDefaut(['travaux', 'decoration']) },
+  formulaire({ titre: p ? 'Modifier le projet' : 'Nouveau projet', surtitre: SURTITRE.projets, valeurs: p || { type: 'renovation', debut: S.auj, branchId: brancheParDefaut(['travaux', 'decoration']) },
     champs: [
       { k: 'nom', l: 'Nom du projet', t: 'texte', req: true, plein: true },
       { k: 'branchId', l: 'Activité', t: 'select', opts: choixBranches(['travaux', 'decoration', 'autre']), req: true },

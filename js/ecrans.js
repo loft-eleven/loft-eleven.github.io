@@ -1,4 +1,4 @@
-/* LOFT ELEVEN — écrans. Chaque écran renvoie du HTML calculé à partir de la vue autorisée (S.db). */
+/* MonEmpire (SoluGis) — écrans. Chaque écran renvoie du HTML calculé à partir de la vue autorisée (S.db). */
 'use strict';
 
 var PERIODES = [['jour', 'Aujourd’hui'], ['7j', '7 jours'], ['30j', '30 jours'], ['trimestre', 'Trimestre'], ['annee', 'Année']];
@@ -79,7 +79,7 @@ function raccourcis() {
   if (peut('agenda', 2)) r.push(['nouvelleTache', 'tache', 'Tâche']);
   if (peut('conciergerie', 2) && r.length < 4) r.push(['nouvellePrestation', 'conciergerie', 'Prestation']);
   if (peut('biens', 2) && r.length < 4) r.push(['nouveauBien', 'biens', 'Bien']);
-  return '<div class="raccourcis">' + r.slice(0, 4).map(function (x) { return '<button class="raccourci" data-act="' + x[0] + '">' + ic(x[1]) + '<span>' + x[2] + '</span></button>'; }).join('') + '</div>';
+  return '<div class="raccourcis"><div class="raccourcis-grille">' + r.slice(0, 4).map(function (x) { return '<button class="raccourci" data-act="' + x[0] + '">' + ic(x[1]) + '<span>' + x[2] + '</span></button>'; }).join('') + '</div></div>';
 }
 function ligneAlerte(a) {
   var icone = { arrivee: 'arrivee', depart: 'depart', menage: 'menage', impaye: 'facture', paiement: 'banque', budget: 'depense', retard: 'horloge', vip: 'conciergerie', maintenance: 'outil', echeance: 'agenda', caution: 'cle', tache: 'tache', validation: 'tache', depense: 'depense' }[a.type] || 'info';
@@ -216,7 +216,7 @@ function ecranBiens() {
   var mode = S.ongletBiens || 'tous', biens = V(S.db.biens).filter(dansFiltre);
   var compte = function (m) { return biens.filter(function (b) { return m === 'tous' || b.mode === m; }).length; };
   var l = trierPar(biens.filter(function (b) { return mode === 'tous' || b.mode === mode; }), function (b) { return b.nom; });
-  var h = entete('Luxury Residences · Wealth & Property', 'Biens', biens.length + ' bien(s) · ' + esc(nomPerimetre()), btAjout('nouveauBien', 'Nouveau bien', 'biens'));
+  var h = entete(SURTITRE.biens, 'Biens', biens.length + ' bien(s) · ' + esc(nomPerimetre()), btAjout('nouveauBien', 'Nouveau bien', 'biens'));
   h += '<div class="onglets" style="margin-bottom:20px">' + [['tous', 'Tous'], ['location_meublee', 'Résidences meublées'], ['gestion_locative', 'Gérés pour propriétaires'], ['patrimoine_propre', 'Patrimoine du groupe']].filter(function (o) { return o[0] === 'tous' || compte(o[0]); })
     .map(function (o) { return '<button data-act="ongletBiens" data-v="' + o[0] + '" class="' + (mode === o[0] ? 'actif' : '') + '">' + o[1] + ' <span class="texte-3">' + compte(o[0]) + '</span></button>'; }).join('') + '</div>';
   if (!l.length) return h + vide('biens', 'Aucun bien sur ce périmètre', 'Ajoutez une première résidence ou élargissez le filtre.', btAjout('nouveauBien', 'Nouveau bien', 'biens'));
@@ -444,7 +444,7 @@ function ecranConciergerie() {
   var o = S.ongletConc || 'avenir', l = V(S.db.prestations).filter(dansFiltre);
   var f = { avenir: function (p) { return p.statut !== 'realisee' && p.statut !== 'annulee'; }, realisees: function (p) { return p.statut === 'realisee'; }, annulees: function (p) { return p.statut === 'annulee'; } }[o];
   l = trierPar(l.filter(f), function (p) { return p.date + (p.heure || ''); }, o !== 'avenir');
-  var h = entete('Private Concierge', 'Conciergerie', 'Demandes VIP, agenda opérationnel et qualité de service', btAjout('nouvellePrestation', 'Nouvelle demande', 'conciergerie'));
+  var h = entete(SURTITRE.conciergerie, 'Conciergerie', 'Demandes VIP, agenda opérationnel et qualité de service', btAjout('nouvellePrestation', 'Nouvelle demande', 'conciergerie'));
   h += '<div class="onglets" style="margin-bottom:18px">' + [['avenir', 'Agenda à venir'], ['realisees', 'Réalisées'], ['annulees', 'Annulées']].map(function (t) { return '<button data-act="ongletConc" data-v="' + t[0] + '" class="' + (o === t[0] ? 'actif' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (o === 'realisees' && peut('finance')) {
     var marge = LE.somme(l, function (p) { return (p.prix || 0) - (p.cout || 0); }), ca = LE.somme(l, function (p) { return p.prix || 0; }), notes = l.filter(function (p) { return p.satisfaction; });
@@ -461,7 +461,7 @@ function ecranConciergerie() {
 /* ================================================================== PROJETS */
 function ecranProjets() {
   var l = trierPar(V(S.db.projets).filter(dansFiltre), function (p) { return (p.statut === 'en_cours' ? '0' : '1') + (p.finPrevue || ''); });
-  var h = entete('Projects & Renovation · Interior Studio', 'Projets', 'Chantiers, rénovations et décoration', btAjout('nouveauProjet', 'Nouveau projet', 'projets'));
+  var h = entete(SURTITRE.projets, 'Projets', 'Chantiers, rénovations et décoration', btAjout('nouveauProjet', 'Nouveau projet', 'projets'));
   if (!l.length) return h + vide('projets', 'Aucun projet', 'Créez un chantier pour suivre budget, jalons et marge.', btAjout('nouveauProjet', 'Nouveau projet', 'projets'));
   return h + '<div class="grille g3">' + l.map(function (p) {
     var av = LE.avancementProjet(p), fin = peut('finance'), c = fin ? LE.coutsProjet(S.db, p) : null, ratio = c && p.budget ? c.engage / p.budget : null, retard = p.statut === 'en_cours' && p.finPrevue && p.finPrevue < S.auj;
@@ -610,6 +610,23 @@ function ligneFaceID() {
   var t = ici ? 'Activée sur cet appareil' + (l.length > 1 ? ' · ' + l.length + ' appareils' : '') : l.length ? l.length + ' appareil' + (l.length > 1 ? 's' : '') + ' enregistré' + (l.length > 1 ? 's' : '') + ', pas celui-ci' : 'Ouvrir ' + MARQUE.nom + ' sans code, avec votre visage ou votre empreinte';
   return '<div class="reglage"><span class="pastille-ic">' + ic('acces') + '</span><div class="corps"><div>Connexion avec ' + esc(FaceID.libelle) + '</div><div class="t2">' + esc(t) + '</div></div><button class="bt petit" data-act="faceId">' + (ici ? 'Retirer' : 'Activer') + '</button></div>';
 }
+/* Notifications : règles validées le 30/11/2026, rappelées à l'écran. */
+function carteNotifications() {
+  if (!API.demo && !(S.moi && Array.isArray(S.moi.notif))) return '';   // service pas encore à jour (autorisation Google en attente) : carte masquée
+  var n = Notif.etat(), nom = esc(MARQUE.nom), ligne, aide = '';
+  var regles = '<ul class="regles-notif"><li><b>Tout de suite</b> : urgence VIP, incident urgent, tâche ou mission qui vous est confiée.</li><li><b>Point du matin à 7 h 30</b> : vos urgences, arrivées et départs du jour.</li><li><b>Nouvelle urgence</b> dans la journée : une seule fois.</li><li><b>Heures calmes</b> de 21 h à 7 h, sauf urgence VIP ou incident.</li></ul>';
+  var bouton = function (act, txt, cls) { return '<button class="bt petit' + (cls ? ' ' + cls : '') + '" data-act="' + act + '">' + txt + '</button>'; };
+  if (API.demo) { ligne = 'Sur l’écran verrouillé, même application fermée'; aide = 'Dans votre application, chacun les active ici d’un toucher.'; return wrap(ligne, bouton('notifActiver', 'Activer')); }
+  if (n.ios && !n.icone) { ligne = 'Ajoutez d’abord l’icône'; aide = 'Sur iPhone et iPad, les notifications passent par l’icône : dans Safari, touchez Partager › « Sur l’écran d’accueil », puis ouvrez ' + nom + ' depuis cette icône et revenez ici.'; return wrap(ligne, ''); }
+  if (!n.possible) { ligne = 'Non disponibles sur ce navigateur'; aide = 'Sur iPhone, il faut iOS 16.4 ou plus récent et l’icône sur l’écran d’accueil.'; return wrap(ligne, ''); }
+  if (n.permission === 'denied') { ligne = 'Refusées sur ce téléphone'; aide = n.ios ? 'Réglages de l’iPhone › Notifications › ' + nom + ' › « Autoriser les notifications », puis revenez ici.' : 'Dans Chrome : touchez le cadenas à gauche de l’adresse › Autorisations › Notifications › Autoriser, puis revenez ici.'; return wrap(ligne, ''); }
+  if (n.active) return wrap('Activées sur ce téléphone' + (n.autres ? ' · ' + (n.autres + 1) + ' appareils' : ''), '<div class="boutons-notif">' + bouton('notifEssai', 'Essai') + bouton('notifDesactiver', 'Désactiver') + '</div>');
+  return wrap(n.autres ? 'Activées sur ' + n.autres + ' autre' + (n.autres > 1 ? 's' : '') + ' appareil' + (n.autres > 1 ? 's' : '') + ', pas celui-ci' : 'Sur l’écran verrouillé, même application fermée', bouton('notifActiver', 'Activer', 'principal-bt'));
+  function wrap(t, b) {
+    return '<div class="carte"><div class="carte-titre"><h2>Notifications</h2></div><div class="reglage"><span class="pastille-ic or">' + ic('cloche') + '</span><div class="corps"><div>Notifications sur ce téléphone</div><div class="t2">' + esc(t) + '</div></div>' + b + '</div>'
+      + (aide ? '<p class="texte-3 aide-notif">' + aide + '</p>' : '') + regles + '</div>';
+  }
+}
 function ecranReglages() {
   var h = entete('Préférences de cet appareil', 'Réglages', '');
   h += '<div class="grille g2"><div class="carte"><div class="carte-titre"><h2>Identité sonore</h2></div>'
@@ -622,11 +639,12 @@ function ecranReglages() {
     + '<div class="reglage masque-mobile"><span class="pastille-ic">' + ic('panneau') + '</span><div class="corps"><div>Barre latérale réduite</div></div>' + interrupteur('prefBarre', S.prefs.barre === 'mini', 'Barre réduite') + '</div>'
     + (!API.demo ? '<div class="reglage"><span class="pastille-ic">' + ic('horloge') + '</span><div class="corps"><div>Ouverture rapide sur cet appareil</div><div class="t2">Garde la dernière situation pour l’afficher sans attendre. À n’activer que sur un appareil personnel.</div></div>' + interrupteur('prefGarder', S.prefs.garder, 'Ouverture rapide') + '</div>' : '')
     + '<div class="reglage"><span class="pastille-ic">' + ic('installer') + '</span><div class="corps"><div>Installer l’application</div><div class="t2" data-installer-aide>Sur iPhone : Partager › « Sur l’écran d’accueil ». Sur Android : menu › « Installer l’application ».</div></div><button class="bt petit cache" data-act="installer">Installer</button></div></div>';
+  h += carteNotifications();
   h += '<div class="carte"><div class="carte-titre"><h2>Mon compte</h2></div><div class="reglage"><span class="avatar">' + esc(initiales(S.moi.nom)) + '</span><div class="corps"><div>' + esc(S.moi.nom) + '</div><div class="t2">' + esc(LE.ROLES[S.moi.role].nom + (S.moi.fonction ? ' · ' + S.moi.fonction : '')) + '</div></div></div>'
     + (API.demo ? '' : '<div class="reglage"><span class="pastille-ic">' + ic('cle') + '</span><div class="corps"><div>Code personnel</div><div class="t2">Modifiez votre code d’accès</div></div><button class="bt petit" data-act="changerCode">Modifier</button></div>' + ligneFaceID())
     + '<div class="reglage"><span class="pastille-ic">' + ic('sortie') + '</span><div class="corps"><div>' + (API.demo ? 'Quitter la démonstration' : 'Se déconnecter') + '</div></div><button class="bt petit" data-act="deconnexion">' + (API.demo ? 'Quitter' : 'Déconnexion') + '</button></div></div>';
   if (API.demo) h += '<div class="carte"><div class="carte-titre"><h2>Démonstration</h2></div><p class="texte-2" style="margin:0 0 12px;font-size:14px">Toutes les données sont fictives et restent dans ce navigateur. Changez de profil pour voir ce que chacun peut consulter.</p><div style="display:flex;flex-direction:column;gap:8px">'
-    + DEMO.PROFILS.map(function (p) { var on = API.profilCourant() === p.email; return '<button class="bt' + (on ? ' principal-bt' : '') + '" style="justify-content:space-between" data-act="profilDemo" data-v="' + p.email + '"><span>' + esc(p.titre) + '</span><span style="opacity:.7;font-size:12px">' + esc(p.sous) + '</span></button>'; }).join('')
+    + DEMO.PROFILS.map(function (p) { var on = API.profilCourant() === p.email; return '<button class="bt bt-profil' + (on ? ' principal-bt' : '') + '" data-act="profilDemo" data-v="' + p.email + '"><span>' + esc(p.titre) + '</span><span class="sous">' + esc(p.sous) + '</span></button>'; }).join('')
     + '<button class="bt danger" data-act="reinitDemo">' + ic('boucle') + 'Réinitialiser les données fictives</button></div></div>';
   h += '<div class="carte"><div class="carte-titre"><h2>À propos</h2></div><div class="marque" style="margin-bottom:14px">' + MONOGRAMME + '<div><div class="marque-nom">' + esc(MARQUE.capitales) + '</div><div class="marque-sous">' + esc(MARQUE.sous) + '</div></div></div><p class="texte-2" style="font-size:14px;margin:0">Bureau de direction numérique du groupe ' + esc(MARQUE.groupe) + ', ' + esc(MARQUE.ville) + '. Version ' + esc(CFG.version || '1.0') + (API.demo ? ' · démonstration' : '') + '.</p><p class="texte-3" style="font-size:12px;margin:18px 0 0;letter-spacing:.06em">Powered by SoluGis</p></div>';
   return h + '</div>';
