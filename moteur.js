@@ -63,7 +63,7 @@ var LE = (function () {
   };
 
   /* ------------------------------------------------------------------ rôles et droits
-     Niveaux : 0 aucun, 1 lecture, 2 écriture. Le périmètre (sociétés, branches) s'ajoute au rôle. */
+     Niveaux : 0 aucun, 1 lecture, 2 écriture. Le périmètre (sociétés, activités) s'ajoute au rôle. */
   var MODULES = ['tableau', 'biens', 'reservations', 'finance', 'agenda', 'conciergerie', 'projets', 'tiers', 'acces', 'journal', 'rapports'];
   var ROLES = {
     direction:     { nom: 'Direction générale', m: { tableau: 2, biens: 2, reservations: 2, finance: 2, agenda: 2, conciergerie: 2, projets: 2, tiers: 2, acces: 2, journal: 1, rapports: 1 } },
@@ -654,7 +654,7 @@ var LE = (function () {
     if (socs.indexOf('*') >= 0) { if (!toutesSocietes(u)) refus('Vous ne pouvez pas accorder tout le groupe.'); socs = ['*']; }
     else socs.forEach(function (s) { if (!db.societes[s]) refus('Société inconnue.'); if (!societeAutorisee(u, s)) refus('Société hors de votre périmètre.'); });
     var br = Array.isArray(p.branches) ? p.branches : [];
-    br.forEach(function (b) { if (!db.branches[b]) refus('Branche inconnue.'); if (socs[0] !== '*' && socs.indexOf(db.branches[b].societeId) < 0) refus('Branche hors des sociétés choisies.'); });
+    br.forEach(function (b) { if (!db.branches[b]) refus('Activité inconnue.'); if (socs[0] !== '*' && socs.indexOf(db.branches[b].societeId) < 0) refus('Activité hors des sociétés choisies.'); });
     return { societes: socs, branches: br };
   }
   function validerModules(m) {
@@ -664,7 +664,7 @@ var LE = (function () {
   }
 
   var LIBELLES_OPS = {
-    'groupe.modifier': 'Groupe renommé', 'societe.creer': 'Société créée', 'societe.modifier': 'Société modifiée', 'branche.creer': 'Branche créée', 'branche.modifier': 'Branche modifiée',
+    'groupe.modifier': 'Groupe renommé', 'societe.creer': 'Société créée', 'societe.modifier': 'Société modifiée', 'branche.creer': 'Activité créée', 'branche.modifier': 'Activité modifiée',
     'bien.creer': 'Bien créé', 'bien.modifier': 'Bien modifié', 'bien.etat': 'État du bien changé', 'bien.bloquer': 'Période bloquée', 'bien.debloquer': 'Blocage retiré', 'bien.inventaire': 'Inventaire mis à jour',
     'bien.incident': 'Incident déclaré', 'bien.incidentResolu': 'Incident résolu', 'tiers.creer': 'Contact créé', 'tiers.modifier': 'Contact modifié', 'tiers.note': 'Note ajoutée',
     'reservation.creer': 'Réservation enregistrée', 'reservation.modifier': 'Réservation modifiée', 'reservation.confirmer': 'Option confirmée', 'reservation.arrivee': 'Arrivée enregistrée',
