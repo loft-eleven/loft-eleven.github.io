@@ -1,4 +1,4 @@
-/* LOFT ELEVEN — identité sonore originale, entièrement synthétisée (Web Audio API) : aucun fichier, aucune licence tierce.
+/* MonEmpire (SoluGis) — identité sonore originale, entièrement synthétisée (Web Audio API) : aucun fichier, aucune licence tierce.
    Piano feutré (partiels amortis, marteau adouci), notes cristallines (cloche), réverbération générée.
    Rien ne joue sans une action explicite : le contexte audio n'est créé qu'après un toucher ou un clic. */
 var SONS = (function () {

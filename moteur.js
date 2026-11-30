@@ -1,4 +1,4 @@
-/* LOFT ELEVEN · PRIVATE OFFICE — moteur partagé.
+/* MonEmpire (SoluGis) — moteur partagé.
    Le même fichier tourne dans Apps Script (serveur) et dans le navigateur (démonstration) :
    schéma des données, droits, règles de gestion, indicateurs et alertes.
    Toutes les dates sont des chaînes 'AAAA-MM-JJ' (Abidjan = UTC toute l'année). Montants en FCFA entiers. */
@@ -29,7 +29,7 @@ var LE = (function () {
     depenses: 'DE', comptes: 'CO', taches: 'TA', prestations: 'PR', projets: 'PJ', utilisateurs: 'US', journal: 'JO' };
 
   function baseVide(nomGroupe) {
-    var db = { groupe: { nom: nomGroupe || 'Groupe Loft Eleven', devise: 'XOF' }, meta: { version: 0, seq: {} } };
+    var db = { groupe: { nom: nomGroupe || 'Mon groupe', devise: 'XOF' }, meta: { version: 0, seq: {} } };
     COLLECTIONS.forEach(function (c) { db[c] = {}; });
     return db;
   }
