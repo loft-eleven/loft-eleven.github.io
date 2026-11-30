@@ -15,7 +15,7 @@ function choixBranches(types, vide) {
    S'il n'y en a pas encore, on guide la personne : créer la société, puis l'activité, puis on reprend la saisie. */
 function activitesPretes(suite, types) {
   if (V(S.db.branches).length) return true;
-  if (!peut('acces', 2)) { toast('Aucune activité n’existe encore : demandez à la direction d’en créer une (Accès › Sociétés et branches).', true); return false; }
+  if (!peut('acces', 2)) { toast('Aucune activité n’existe encore : demandez à la direction d’en créer une (Accès › Sociétés et activités).', true); return false; }
   var socs = V(S.db.societes);
   if (!socs.length) {
     confirmer({ titre: 'Commençons par votre société', texte: 'Chaque bien, projet ou facture appartient à une activité d’une société. Créez d’abord votre société ; nous créerons ensuite son activité.', bouton: 'Créer la société',
@@ -649,7 +649,7 @@ function formUtilisateur(u) {
       { k: 'nom', l: 'Nom', t: 'texte', req: true }, { k: 'prenom', l: 'Prénom d’usage (accueil)', t: 'texte', aide: 'Celui de « Bonjour, … ». Par défaut, le premier mot du nom.' }, u ? null : { k: 'email', l: 'E-mail de connexion', t: 'email', req: true },
       { k: 'role', l: 'Rôle', t: 'select', opts: Object.keys(LE.ROLES).map(function (r) { return [r, LE.ROLES[r].nom]; }), req: true }, { k: 'fonction', l: 'Fonction', t: 'texte' },
       { k: 'societes', l: 'Sociétés autorisées', t: 'multi', opts: socs },
-      { k: 'branches', l: 'Limiter à certaines branches (sinon toutes)', t: 'multi', opts: V(S.db.branches).map(function (b) { return [b.id, b.nom]; }), si: function (v) { return v.role === 'resp_metier' || v.role === 'comptable' || v.role === 'collaborateur'; } },
+      { k: 'branches', l: 'Limiter à certaines activités (sinon toutes)', t: 'multi', opts: V(S.db.branches).map(function (b) { return [b.id, b.nom]; }), si: function (v) { return v.role === 'resp_metier' || v.role === 'comptable' || v.role === 'collaborateur'; } },
       { k: 'retires', l: 'Modules retirés à cette personne', t: 'multi', opts: Object.keys(M).map(function (k) { return [k, M[k]]; }), si: function (v) { return !LE.ROLES[v.role].propre && !LE.ROLES[v.role].portail; } },
       { k: 'tiersId', l: 'Fiche propriétaire liée', t: 'select', opts: choixTiers(['proprietaire'], 'Aucune'), si: function (v) { return v.role === 'proprietaire'; } },
       { k: 'expire', l: 'Accès valable jusqu’au', t: 'date', aide: 'Obligatoire pour un prestataire externe.' }
